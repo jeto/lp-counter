@@ -173,6 +173,7 @@ input:focus-visible {
 }
 
 .page {
+  position: relative;
   scroll-snap-align: start;
   scroll-snap-stop: always;
   display: flex;
@@ -206,19 +207,55 @@ input:focus-visible {
   color: var(--brand);
 }
 
-.page-count.bump {
-  animation: bump 0.25s ease-out;
-}
-
-@keyframes bump {
-  40% {
-    transform: scale(1.08);
-  }
-}
-
-.page-today {
-  color: var(--muted);
+.page-stats {
+  display: flex;
+  gap: var(--space-5);
   margin-bottom: var(--space-5);
+  color: var(--muted);
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.stat-value {
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.stat-label {
+  font-size: 0.8125rem;
+}
+
+/* Faint arrows at the screen edges when there is a counter to swipe to. */
+.swipe {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 2.5rem;
+  height: 5rem;
+  padding: 0;
+  background: none;
+  font-size: 2rem;
+  line-height: 1;
+  color: var(--muted);
+  opacity: 0.35;
+}
+
+.swipe[hidden] {
+  display: none;
+}
+
+.swipe-prev {
+  left: var(--safe-left);
+}
+
+.swipe-next {
+  right: var(--safe-right);
 }
 
 .plus {
@@ -331,7 +368,6 @@ dialog::backdrop {
   display: flex;
   flex-direction: column;
   max-height: 85dvh;
-  padding-bottom: var(--safe-bottom);
 }
 
 .sheet-header {
@@ -363,7 +399,7 @@ dialog::backdrop {
   display: flex;
   justify-content: space-between;
   gap: var(--space-2);
-  padding: var(--space-3) var(--space-4);
+  padding: var(--space-3) var(--space-4) calc(var(--safe-bottom) + var(--space-5));
   border-top: 1px solid var(--brand-tint);
 }
 
@@ -402,7 +438,7 @@ dialog::backdrop {
 .toast {
   position: fixed;
   left: 50%;
-  bottom: calc(var(--safe-bottom) + 3.5rem);
+  bottom: calc(var(--safe-bottom) + 4.5rem);
   transform: translateX(-50%);
   width: max-content;
   max-width: calc(100% - 2 * var(--space-3));
@@ -415,6 +451,11 @@ dialog::backdrop {
   color: white;
   box-shadow: var(--shadow);
   z-index: 2;
+}
+
+/* Inside the log sheet, sit above its buttons. */
+.sheet .toast {
+  bottom: calc(var(--safe-bottom) + 7.5rem);
 }
 
 .toast[hidden] {

@@ -23,6 +23,9 @@ let logId = null
 let renameId = null // null while the name dialog adds a new counter
 let undoAction = null
 
+const INCREMENT_DEBOUNCE_MS = 100
+let lastIncrement = 0
+
 function init() {
   try {
     state = store.load(localStorage) ?? migrate(localStorage)
@@ -31,7 +34,7 @@ function init() {
     // write anything that would stop the next launch from trying again.
     console.error(error)
     canSave = false
-    ui.showToast(toast, 'Could not upgrade saved data. Nothing was changed.', { duration: 10000 })
+    ui.showToast(toast, 'Tallennettujen tietojen päivitys epäonnistui. Mitään ei muutettu.', { duration: 10000 })
   }
   currentId = state.counters[0]?.id ?? null
   render()
@@ -43,7 +46,7 @@ function persist() {
     store.save(localStorage, state)
   } catch (error) {
     console.error(error)
-    ui.showToast(toast, 'Could not save. Storage may be full.')
+    ui.showToast(toast, 'Tallennus epäonnistui. Tallennustila voi olla täynnä.')
   }
 }
 
@@ -85,8 +88,8 @@ function offerUndo(text, action) {
 function openNameDialog(id = null) {
   renameId = id
   const counter = findCounter(id)
-  $('name-title').textContent = counter ? 'Rename counter' : 'New counter'
-  $('name-submit').textContent = counter ? 'Save' : 'Add'
+  $('name-title').textContent = counter ? 'Nimeä laskuri uudelleen' : 'Uusi laskuri'
+  $('name-submit').textContent = counter ? 'Tallenna' : 'Lisää'
   nameInput.value = counter?.name ?? ''
   nameError.textContent = ''
   nameDialog.showModal()
@@ -94,8 +97,8 @@ function openNameDialog(id = null) {
 }
 
 const nameErrors = {
-  empty: 'Give the counter a name.',
-  duplicate: 'A counter with this name already exists.',
+  empty: 'Anna laskurille nimi.',
+  duplicate: 'Samanniminen laskuri on jo olemassa.',
 }
 
 nameForm.addEventListener('submit', (event) => {
@@ -156,15 +159,19 @@ const actions = {
   },
   increment: (target) => {
     const id = target.dataset.id
+    const now = Date.now()
+    // Drop a second tap that follows within a moment: it is a bounce, not a count.
+    if (now - lastIncrement < INCREMENT_DEBOUNCE_MS) return
+    lastIncrement = now
     navigator.vibrate?.(10)
-    update(store.addEntry(state, id, Date.now()))
+    update(store.addEntry(state, id, now))
     ui.bumpCount(pages, id)
   },
   'delete-entry': (target) => {
     const id = target.dataset.id
     const timestamp = Number(target.dataset.ts)
     update(store.removeEntry(state, id, timestamp))
-    offerUndo('Entry deleted', () => update(store.restoreEntry(state, id, timestamp)))
+    offerUndo('Merkintä poistettu', () => update(store.restoreEntry(state, id, timestamp)))
   },
   rename: () => openNameDialog(logId),
   'delete-counter': () => {
@@ -175,7 +182,7 @@ const actions = {
     const neighbour = state.counters[index + 1] ?? state.counters[index - 1]
     currentId = neighbour?.id ?? null
     update(store.removeCounter(state, counter.id))
-    offerUndo(`Deleted “${counter.name}”`, () => {
+    offerUndo(`Poistettu: ${counter.name}`, () => {
       currentId = counter.id
       update(store.restoreCounter(state, counter, index))
     })
@@ -210,7 +217,7 @@ pages.addEventListener('scroll', () => {
 
 window.addEventListener('resize', () => scrollToCurrent('instant'))
 
-// "Today" changes at midnight; refresh when the app comes back to the front.
+// Week and month counts change over time; refresh when the app comes back to the front.
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') render()
 })

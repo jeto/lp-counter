@@ -1,4 +1,7 @@
-// Date and time helpers for the counter page and the log. All in local time.
+// Date and time helpers for the counter page and the log. All in local time,
+// formatted in Finnish.
+
+export const LOCALE = 'fi-FI'
 
 const pad = (n) => String(n).padStart(2, '0')
 
@@ -13,35 +16,55 @@ function previousDayKey(timestamp) {
   return dayKey(d.getTime())
 }
 
-export function countToday(entries, now = Date.now()) {
-  const today = dayKey(now)
-  return entries.filter((e) => dayKey(e) === today).length
+// Monday 00:00 of the current week, as in Finland.
+function startOfWeek(now) {
+  const d = new Date(now)
+  const daysSinceMonday = (d.getDay() + 6) % 7
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate() - daysSinceMonday).getTime()
 }
 
-function dayLabel(key, now, locale) {
-  if (key === dayKey(now)) return 'Today'
-  if (key === previousDayKey(now)) return 'Yesterday'
+function startOfMonth(now) {
+  const d = new Date(now)
+  return new Date(d.getFullYear(), d.getMonth(), 1).getTime()
+}
+
+const countSince = (entries, start) => entries.filter((e) => e >= start).length
+
+export function countThisWeek(entries, now = Date.now()) {
+  return countSince(entries, startOfWeek(now))
+}
+
+export function countThisMonth(entries, now = Date.now()) {
+  return countSince(entries, startOfMonth(now))
+}
+
+const capitalize = (text) => text.charAt(0).toLocaleUpperCase(LOCALE) + text.slice(1)
+
+function dayLabel(key, now) {
+  if (key === dayKey(now)) return 'Tänään'
+  if (key === previousDayKey(now)) return 'Eilen'
   const [y, m, d] = key.split('-').map(Number)
-  return new Date(y, m - 1, d).toLocaleDateString(locale, {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  })
+  const date = new Date(y, m - 1, d)
+  // Weekday and date are formatted apart: together ICU may switch the
+  // weekday to another case ("keskiviikkona").
+  const weekday = date.toLocaleDateString(LOCALE, { weekday: 'long' })
+  const options = { day: 'numeric', month: 'long' }
+  if (y !== new Date(now).getFullYear()) options.year = 'numeric'
+  return capitalize(`${weekday} ${date.toLocaleDateString(LOCALE, options)}`)
 }
 
 // [{ key, label, entries }] with the newest day first and the newest entry
 // first inside each day.
-export function groupByDay(entries, now = Date.now(), locale = undefined) {
+export function groupByDay(entries, now = Date.now()) {
   const groups = new Map()
   for (const timestamp of entries.toSorted((a, b) => b - a)) {
     const key = dayKey(timestamp)
     if (!groups.has(key)) groups.set(key, [])
     groups.get(key).push(timestamp)
   }
-  return [...groups].map(([key, list]) => ({ key, label: dayLabel(key, now, locale), entries: list }))
+  return [...groups].map(([key, list]) => ({ key, label: dayLabel(key, now), entries: list }))
 }
 
-export function formatTime(timestamp, locale = undefined) {
-  return new Date(timestamp).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })
+export function formatTime(timestamp) {
+  return new Date(timestamp).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' })
 }
