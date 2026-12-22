@@ -176,7 +176,12 @@ function openLog(id) {
   logBody.scrollTop = 0
 }
 
+// The sheet keeps its height while the picker is open, so the picker pushes
+// the stats and the list down inside the scroll area instead of growing the
+// sheet. The height is measured before the picker shows.
 function showColorPicker(show) {
+  const inner = logDialog.querySelector('.sheet-inner')
+  inner.style.height = show ? `${inner.offsetHeight}px` : ''
   colorPicker.hidden = !show
   colorToggle.setAttribute('aria-expanded', String(show))
 }

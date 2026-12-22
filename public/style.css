@@ -20,6 +20,9 @@
   --space-4: 1.5rem;
   --space-5: 2.5rem;
   --radius: 1rem;
+  /* Numbers use the phone's own font: Montserrat's 1 has a flag and a foot
+     that make large counts like 10 read as l0. */
+  --font-numbers: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --shadow: 0 0.5rem 2rem rgb(43 29 24 / 0.15);
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
@@ -200,8 +203,10 @@ input:focus-visible {
 
 .page-count {
   margin-bottom: var(--space-5);
+  font-family: var(--font-numbers);
   font-size: clamp(6rem, 30vw, 12rem);
-  font-weight: 700;
+  font-weight: 300;
+  letter-spacing: -0.02em;
   line-height: 1;
   font-variant-numeric: tabular-nums;
   color: var(--text);
@@ -214,8 +219,9 @@ input:focus-visible {
 }
 
 .stat-value {
-  font-size: 1.25rem;
-  font-weight: 600;
+  font-family: var(--font-numbers);
+  font-size: 1.375rem;
+  font-weight: 500;
   color: var(--text);
   font-variant-numeric: tabular-nums;
 }
@@ -460,6 +466,8 @@ dialog::backdrop {
 }
 
 .sheet-body {
+  flex: 1 1 auto;
+  min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: var(--space-2) var(--inset) calc(var(--safe-bottom) + var(--space-5));
