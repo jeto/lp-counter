@@ -39,9 +39,9 @@ test('migrate builds the new state in the old alphabetical order and removes onl
   assert.deepEqual(state, {
     version: 1,
     counters: [
-      { id: 'id-1', name: 'Bad "name" <b>', entries: [] },
-      { id: 'id-2', name: 'Laskiaispulla', entries: [5] },
-      { id: 'id-3', name: 'Skiing', entries: [10, 20, 30] },
+      { id: 'id-1', name: 'Bad "name" <b>', entries: [], color: 'terracotta' },
+      { id: 'id-2', name: 'Laskiaispulla', entries: [5], color: 'blue' },
+      { id: 'id-3', name: 'Skiing', entries: [10, 20, 30], color: 'green' },
     ],
   })
   assert.deepEqual(load(storage), state)

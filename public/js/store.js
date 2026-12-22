@@ -2,10 +2,12 @@
 // a new state and leaves the input untouched.
 //
 // State shape:
-//   { version: 1, counters: [{ id, name, entries: [timestamp, ...] }] }
-// Entries are millisecond timestamps, kept in ascending order.
+//   { version: 1, counters: [{ id, name, color, entries: [timestamp, ...] }] }
+// Entries are millisecond timestamps, kept in ascending order. color is a
+// palette key; counters saved before colours existed get one on load.
 
 import { dayKey } from './format.js'
+import { PALETTE, isPaletteKey } from './palette.js'
 
 export const STORAGE_KEY = 'lp-counter'
 export const VERSION = 1
@@ -39,9 +41,34 @@ function insertSorted(entries, timestamp) {
   return index === -1 ? [...entries, timestamp] : entries.toSpliced(index, 0, timestamp)
 }
 
+// The first palette colour no counter uses yet; when all are taken, cycle.
+function nextColor(used, index) {
+  return (PALETTE.find((c) => !used.has(c.key)) ?? PALETTE[index % PALETTE.length]).key
+}
+
+// Gives every counter without a known colour one, in order.
+export function withColors(state) {
+  const used = new Set(state.counters.map((c) => c.color).filter(isPaletteKey))
+  if (used.size === state.counters.length) return state
+  const counters = state.counters.map((c, i) => {
+    if (isPaletteKey(c.color)) return c
+    const color = nextColor(used, i)
+    used.add(color)
+    return { ...c, color }
+  })
+  return { ...state, counters }
+}
+
 export function createCounter(state, name, id = crypto.randomUUID()) {
   assertValidName(state, name)
-  return { ...state, counters: [...state.counters, { id, name: name.trim(), entries: [] }] }
+  const used = new Set(state.counters.map((c) => c.color))
+  const color = nextColor(used, state.counters.length)
+  return { ...state, counters: [...state.counters, { id, name: name.trim(), entries: [], color }] }
+}
+
+export function setCounterColor(state, id, color) {
+  if (!isPaletteKey(color)) throw new Error(`Unknown colour: ${color}`)
+  return updateCounter(state, id, (c) => ({ ...c, color }))
 }
 
 export function renameCounter(state, id, name) {
@@ -103,7 +130,7 @@ export function load(storage, now = Date.now) {
   if (raw === null) return null
   try {
     const parsed = JSON.parse(raw)
-    if (isValidState(parsed)) return parsed
+    if (isValidState(parsed)) return withColors(parsed)
   } catch {
     // fall through to the backup below
   }
@@ -124,6 +151,7 @@ export function toExport(state, now = Date.now()) {
     exportedAt: new Date(now).toISOString(),
     counters: state.counters.map((c) => ({
       name: c.name,
+      color: c.color,
       entries: c.entries.map((e) => new Date(e).toISOString()),
     })),
   }

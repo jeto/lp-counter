@@ -1,6 +1,6 @@
 // One-time move from the old storage format, where every localStorage key was
 // a counter name holding a JSON array of timestamps.
-import { STORAGE_KEY, VERSION, save } from './store.js'
+import { STORAGE_KEY, VERSION, save, withColors } from './store.js'
 
 const isOwnKey = (key) => key === STORAGE_KEY || key.startsWith(`${STORAGE_KEY}:`)
 
@@ -33,14 +33,14 @@ export function migrate(storage, newId = () => crypto.randomUUID()) {
   if (storage.getItem(STORAGE_KEY) !== null) return null
 
   const legacy = findLegacyCounters(storage)
-  const state = {
+  const state = withColors({
     version: VERSION,
     counters: legacy.map(({ key, entries }) => ({
       id: newId(),
       name: key,
       entries: entries.toSorted((a, b) => a - b),
     })),
-  }
+  })
   if (legacy.length === 0) return state
 
   save(storage, state)

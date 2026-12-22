@@ -19,6 +19,7 @@ const SHELL = [
   'js/migrate.js',
   'js/format.js',
   'js/ui.js',
+  'js/palette.js',
   'fonts/montserrat-latin.woff2',
   'icons/logo192.png',
   'icons/logo512.png',

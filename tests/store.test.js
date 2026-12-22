@@ -11,6 +11,7 @@ import {
   addEntry,
   removeEntry,
   restoreEntry,
+  setCounterColor,
   load,
   save,
   toExport,
@@ -19,7 +20,7 @@ import {
 import { FakeStorage } from './fake-storage.js'
 
 const withCounters = (...counters) => ({ version: 1, counters })
-const counter = (id, name, entries = []) => ({ id, name, entries })
+const counter = (id, name, entries = [], color = 'terracotta') => ({ id, name, entries, color })
 
 test('emptyState has version 1 and no counters', () => {
   assert.deepEqual(emptyState(), { version: 1, counters: [] })
@@ -44,13 +45,35 @@ test('validateName allows keeping the same name when renaming', () => {
 test('createCounter appends a trimmed counter with the given id', () => {
   const state = withCounters(counter('a', 'B'))
   const next = createCounter(state, '  <b>"x"</b> 🍩 ', 'new-id')
-  assert.deepEqual(next.counters, [counter('a', 'B'), counter('new-id', '<b>"x"</b> 🍩')])
+  assert.deepEqual(next.counters, [counter('a', 'B'), counter('new-id', '<b>"x"</b> 🍩', [], 'blue')])
   assert.equal(state.counters.length, 1, 'input state is not mutated')
 })
 
 test('createCounter generates an id when none is given', () => {
   const next = createCounter(emptyState(), 'X')
   assert.match(next.counters[0].id, /^[0-9a-f-]{36}$/)
+})
+
+test('createCounter picks the first colour no other counter uses', () => {
+  const state = withCounters(counter('a', 'A', [], 'terracotta'), counter('b', 'B', [], 'green'))
+  assert.equal(createCounter(state, 'C', 'c').counters[2].color, 'blue')
+})
+
+test('createCounter cycles through the palette when every colour is taken', () => {
+  let state = emptyState()
+  for (let i = 0; i < 8; i++) state = createCounter(state, `N${i}`, `id${i}`)
+  assert.equal(new Set(state.counters.map((c) => c.color)).size, 8)
+  assert.equal(createCounter(state, 'N8', 'id8').counters[8].color, 'terracotta')
+  assert.equal(createCounter(createCounter(state, 'N8', 'id8'), 'N9', 'id9').counters[9].color, 'blue')
+})
+
+test('setCounterColor changes one counter and rejects unknown colours', () => {
+  const state = withCounters(counter('a', 'A'), counter('b', 'B'))
+  const next = setCounterColor(state, 'b', 'rose')
+  assert.deepEqual(next.counters.map((c) => c.color), ['terracotta', 'rose'])
+  assert.equal(state.counters[1].color, 'terracotta')
+  assert.throws(() => setCounterColor(state, 'a', 'neon'), /colour/)
+  assert.deepEqual(setCounterColor(state, 'zzz', 'rose'), state)
 })
 
 test('createCounter throws on an invalid name', () => {
@@ -128,6 +151,20 @@ test('save then load round-trips the state', () => {
   assert.deepEqual(storage.keys(), [STORAGE_KEY])
 })
 
+test('load gives counters without a known colour one, in order, without saving', () => {
+  const raw = JSON.stringify({
+    version: 1,
+    counters: [
+      { id: 'a', name: 'A', entries: [] },
+      { id: 'b', name: 'B', entries: [], color: 'blue' },
+      { id: 'c', name: 'C', entries: [], color: 'neon' },
+    ],
+  })
+  const storage = new FakeStorage({ [STORAGE_KEY]: raw })
+  assert.deepEqual(load(storage).counters.map((c) => c.color), ['terracotta', 'blue', 'green'])
+  assert.equal(storage.getItem(STORAGE_KEY), raw)
+})
+
 for (const [label, raw] of [
   ['invalid JSON', '{not json'],
   ['an unknown version', JSON.stringify({ version: 2, counters: [] })],
@@ -152,8 +189,8 @@ test('toExport lists every counter with readable timestamps', () => {
     version: 1,
     exportedAt: '2026-12-23T12:00:00.000Z',
     counters: [
-      { name: 'Pulla', entries: ['2026-02-10T09:05:00.000Z'] },
-      { name: 'Hiihto', entries: [] },
+      { name: 'Pulla', color: 'terracotta', entries: ['2026-02-10T09:05:00.000Z'] },
+      { name: 'Hiihto', color: 'terracotta', entries: [] },
     ],
   })
 })

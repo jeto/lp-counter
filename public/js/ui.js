@@ -2,6 +2,12 @@
 // never innerHTML. Buttons carry data-action and data-id; app.js handles them
 // with one delegated listener.
 import { countThisMonth, countThisWeek, entryDayLabel, formatTime, groupByMonth } from './format.js'
+import { PALETTE, colorOf } from './palette.js'
+
+// Counter colours reach the CSS through --accent.
+export function setAccent(element, colorKey) {
+  element.style.setProperty('--accent', colorOf(colorKey).hex)
+}
 
 function el(tag, props = {}, children = []) {
   const node = document.createElement(tag)
@@ -42,6 +48,7 @@ function setSwipe(button, neighbour, label) {
 function updatePage(page, counter, prev, next, now) {
   const q = (selector) => page.querySelector(selector)
   page.setAttribute('aria-label', counter.name)
+  setAccent(page, counter.color)
   q('.page-name').textContent = counter.name
   q('.page-name').setAttribute('aria-label', `${counter.name}, avaa historia`)
   q('.page-count').textContent = String(counter.entries.length)
@@ -126,6 +133,23 @@ function entryRow(counter, timestamp, now) {
       [closeIcon()],
     ),
   ])
+}
+
+export function renderColorPicker(container, colorKey) {
+  container.replaceChildren(
+    ...PALETTE.map((c) =>
+      el('button', {
+        class: 'swatch',
+        type: 'button',
+        role: 'radio',
+        style: `--swatch: ${c.hex}`,
+        'aria-label': c.name,
+        'aria-checked': String(c.key === colorKey),
+        title: c.name,
+        data: { action: 'set-color', color: c.key },
+      }),
+    ),
+  )
 }
 
 // Stats card, then entries grouped by month. Rows show the day and the time,

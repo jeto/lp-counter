@@ -2,6 +2,7 @@
 import * as store from './store.js'
 import { migrate } from './migrate.js'
 import * as ui from './ui.js'
+import { colorOf } from './palette.js'
 
 const $ = (id) => document.getElementById(id)
 const pages = $('pages')
@@ -11,6 +12,9 @@ const toast = $('toast')
 const logDialog = $('log-dialog')
 const logTitle = $('log-title')
 const logBody = $('log-body')
+const colorPicker = $('color-picker')
+const colorToggle = $('color-toggle')
+const themeColor = document.querySelector('meta[name="theme-color"]')
 const nameDialog = $('name-dialog')
 const nameForm = $('name-form')
 const nameInput = $('name-input')
@@ -61,11 +65,29 @@ function render() {
   if (!state.counters.some((c) => c.id === currentId)) currentId = state.counters[0]?.id ?? null
   ui.renderPages(pages, state.counters, now)
   ui.renderDots(dots, state.counters, currentId)
+  applyCurrentColor()
   empty.hidden = state.counters.length > 0
   const logCounter = findCounter(logId)
-  if (logCounter) ui.renderLog(logTitle, logBody, logCounter, now)
-  else if (logDialog.open) logDialog.close()
+  if (logCounter) {
+    ui.setAccent(logDialog, logCounter.color)
+    ui.renderColorPicker(colorPicker, logCounter.color)
+    ui.renderLog(logTitle, logBody, logCounter, now)
+  } else if (logDialog.open) logDialog.close()
   scrollToCurrent('instant')
+}
+
+// The add button, the page dots and the phone's status bar follow the
+// colour of the counter on screen.
+function applyCurrentColor() {
+  const color = findCounter(currentId)?.color
+  ui.setAccent(document.documentElement, color)
+  themeColor.content = colorOf(color).hex
+}
+
+function setCurrent(id) {
+  currentId = id
+  ui.markCurrentDot(dots, currentId)
+  applyCurrentColor()
 }
 
 const findCounter = (id) => state.counters.find((c) => c.id === id)
@@ -154,8 +176,14 @@ function openLog(id) {
   logBody.scrollTop = 0
 }
 
+function showColorPicker(show) {
+  colorPicker.hidden = !show
+  colorToggle.setAttribute('aria-expanded', String(show))
+}
+
 logDialog.addEventListener('close', () => {
   logId = null
+  showColorPicker(false)
   ui.placeToast(toast)
 })
 
@@ -174,8 +202,7 @@ const actions = {
   'close-dialog': (target) => target.closest('dialog')?.close(),
   'open-log': (target) => openLog(target.dataset.id),
   goto: (target) => {
-    currentId = target.dataset.id
-    ui.markCurrentDot(dots, currentId)
+    setCurrent(target.dataset.id)
     scrollToCurrent('smooth')
   },
   increment: (target) => {
@@ -195,6 +222,11 @@ const actions = {
     offerUndo('Merkintä poistettu', () => update(store.restoreEntry(state, id, timestamp)))
   },
   rename: () => openNameDialog(logId),
+  'toggle-colors': () => showColorPicker(colorPicker.hidden),
+  'set-color': (target) => {
+    update(store.setCounterColor(state, logId, target.dataset.color))
+    showColorPicker(false)
+  },
   export: () => exportData(),
   'delete-counter': () => {
     const index = indexOf(logId)
@@ -230,10 +262,7 @@ pages.addEventListener('scroll', () => {
   scrollFrame = requestAnimationFrame(() => {
     const index = Math.round(pages.scrollLeft / Math.max(pages.clientWidth, 1))
     const id = state.counters[index]?.id
-    if (id && id !== currentId) {
-      currentId = id
-      ui.markCurrentDot(dots, currentId)
-    }
+    if (id && id !== currentId) setCurrent(id)
   })
 })
 
