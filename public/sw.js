@@ -1,5 +1,8 @@
-// Stale-while-revalidate: answer from the cache at once, refresh the cache from
-// the network in the background. A deploy shows up on the launch after the
+// The app shell is cached as one set. Pages are always answered from the
+// cache, so the app opens at once and offline. After each launch the whole set
+// is fetched again in the background, and the cache is replaced only if every
+// file arrived. Files from two deploys are never mixed, which matters because
+// the modules import each other. A deploy shows up on the launch after the
 // refresh. Change CACHE only when old cached files must not be served at all.
 const CACHE = 'lp-counter-v1'
 
@@ -63,23 +66,42 @@ self.addEventListener('fetch', (event) => {
 async function respond(event, request) {
   const cache = await caches.open(CACHE)
   const isNavigation = request.mode === 'navigate'
+  if (isNavigation) event.waitUntil(refreshShell())
+
   const cached = await cache.match(request, { ignoreSearch: isNavigation })
-
-  // no-cache revalidates with the server instead of trusting the HTTP cache.
-  const fromNetwork = fetch(request, { cache: 'no-cache' }).then((response) => {
-    if (response.ok) event.waitUntil(cache.put(request, response.clone()))
-    return response
-  })
-
-  if (cached) {
-    event.waitUntil(fromNetwork.catch(() => {}))
-    return cached
-  }
+  if (cached) return cached
   try {
-    return await fromNetwork
+    return await fetch(request)
   } catch (error) {
     const shell = isNavigation && (await cache.match('./'))
     if (shell) return shell
     throw error
+  }
+}
+
+let refreshing = null
+
+function refreshShell() {
+  refreshing ??= fetchShell().finally(() => {
+    refreshing = null
+  })
+  return refreshing
+}
+
+async function fetchShell() {
+  try {
+    // no-cache revalidates with the server instead of trusting the HTTP cache.
+    const responses = await Promise.all(
+      SHELL.map(async (url) => {
+        const request = new Request(url, { cache: 'no-cache' })
+        const response = await fetch(request)
+        if (!response.ok) throw new Error(`${url}: ${response.status}`)
+        return [request, response]
+      }),
+    )
+    const cache = await caches.open(CACHE)
+    await Promise.all(responses.map(([request, response]) => cache.put(request, response)))
+  } catch {
+    // Offline or a failed deploy: keep the cached set as it is.
   }
 }
