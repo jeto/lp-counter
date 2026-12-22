@@ -39,14 +39,15 @@
         <header class="sheet-header">
           <h2 id="log-title"></h2>
           <div class="sheet-tools">
+            <!-- Delete comes first, as far from the close button as it can be. -->
+            <button class="tool danger" type="button" data-action="delete-counter" aria-label="Poista laskuri" title="Poista laskuri">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/><path d="M10 11v5"/><path d="M14 11v5"/></svg>
+            </button>
             <button class="tool" type="button" data-action="rename" aria-label="Nimeä laskuri uudelleen" title="Nimeä uudelleen">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>
             </button>
             <button class="tool" type="button" data-action="export" aria-label="Lataa kaikkien laskurien tiedot" title="Lataa tiedot">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/></svg>
-            </button>
-            <button class="tool danger" type="button" data-action="delete-counter" aria-label="Poista laskuri" title="Poista laskuri">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/><path d="M10 11v5"/><path d="M14 11v5"/></svg>
             </button>
             <span class="tool-divider" aria-hidden="true"></span>
             <button class="tool" type="button" data-action="close-dialog" aria-label="Sulje" title="Sulje">
