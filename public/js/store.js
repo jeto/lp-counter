@@ -12,6 +12,17 @@ import { PALETTE, isPaletteKey } from './palette.js'
 export const STORAGE_KEY = 'lp-counter'
 export const VERSION = 1
 
+// A random v4 UUID. Browsers only offer randomUUID on https and localhost,
+// so plain http (a LAN address while testing on a phone) builds one by hand.
+export function newId(source = globalThis.crypto) {
+  if (source.randomUUID) return source.randomUUID()
+  const bytes = source.getRandomValues(new Uint8Array(16))
+  bytes[6] = (bytes[6] & 0x0f) | 0x40
+  bytes[8] = (bytes[8] & 0x3f) | 0x80
+  const hex = [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('')
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`
+}
+
 export function emptyState() {
   return { version: VERSION, counters: [] }
 }
@@ -59,7 +70,7 @@ export function withColors(state) {
   return { ...state, counters }
 }
 
-export function createCounter(state, name, id = crypto.randomUUID()) {
+export function createCounter(state, name, id = newId()) {
   assertValidName(state, name)
   const used = new Set(state.counters.map((c) => c.color))
   const color = nextColor(used, state.counters.length)

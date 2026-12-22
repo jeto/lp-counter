@@ -16,6 +16,7 @@ import {
   save,
   toExport,
   exportFileName,
+  newId,
 } from '../public/js/store.js'
 import { FakeStorage } from './fake-storage.js'
 
@@ -197,4 +198,11 @@ test('toExport lists every counter with readable timestamps', () => {
 
 test('exportFileName uses the local date', () => {
   assert.equal(exportFileName(new Date(2026, 11, 3, 23, 59).getTime()), 'lp-laskuri-2026-12-03.json')
+})
+
+test('newId falls back to getRandomValues where randomUUID is missing', () => {
+  // Browsers leave out randomUUID on plain http, for example a LAN address.
+  const id = newId({ getRandomValues: (bytes) => bytes.fill(0xab) })
+  assert.match(id, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/)
+  assert.match(newId(), /^[0-9a-f-]{36}$/)
 })

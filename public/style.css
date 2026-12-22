@@ -188,16 +188,23 @@ input:focus-visible {
   min-width: 0;
 }
 
+/* The arrow hangs outside the button's box, so the name itself is centred. */
 .page-name {
+  position: relative;
   font-size: 1.75rem;
   font-weight: 600;
   background: none;
-  max-width: 100%;
+  max-width: calc(100% - 3rem);
   overflow-wrap: anywhere;
 }
 
 .page-name::after {
-  content: " ›";
+  content: "›";
+  position: absolute;
+  left: 100%;
+  top: 50%;
+  transform: translateY(-50%);
+  margin-left: -0.5rem;
   color: var(--muted);
 }
 
@@ -206,9 +213,9 @@ input:focus-visible {
   font-family: var(--font-numbers);
   font-size: clamp(6rem, 30vw, 12rem);
   font-weight: 300;
-  letter-spacing: -0.02em;
   line-height: 1;
-  font-variant-numeric: tabular-nums;
+  /* Proportional digits: tabular ones pad the narrow 1, so 10 looks off-centre. */
+  font-variant-numeric: proportional-nums;
   color: var(--text);
 }
 
