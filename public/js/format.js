@@ -40,29 +40,33 @@ export function countThisMonth(entries, now = Date.now()) {
 
 const capitalize = (text) => text.charAt(0).toLocaleUpperCase(LOCALE) + text.slice(1)
 
-function dayLabel(key, now) {
+// "Tänään", "Eilen", otherwise "Ma 22.12." (year added for other years).
+export function entryDayLabel(timestamp, now = Date.now()) {
+  const key = dayKey(timestamp)
   if (key === dayKey(now)) return 'Tänään'
   if (key === previousDayKey(now)) return 'Eilen'
-  const [y, m, d] = key.split('-').map(Number)
-  const date = new Date(y, m - 1, d)
-  // Weekday and date are formatted apart: together ICU may switch the
-  // weekday to another case ("keskiviikkona").
-  const weekday = date.toLocaleDateString(LOCALE, { weekday: 'long' })
-  const options = { day: 'numeric', month: 'long' }
-  if (y !== new Date(now).getFullYear()) options.year = 'numeric'
-  return capitalize(`${weekday} ${date.toLocaleDateString(LOCALE, options)}`)
+  const d = new Date(timestamp)
+  const weekday = d.toLocaleDateString(LOCALE, { weekday: 'short' })
+  const year = d.getFullYear() === new Date(now).getFullYear() ? '' : d.getFullYear()
+  return capitalize(`${weekday} ${d.getDate()}.${d.getMonth() + 1}.${year}`)
 }
 
-// [{ key, label, entries }] with the newest day first and the newest entry
-// first inside each day.
-export function groupByDay(entries, now = Date.now()) {
+function monthLabel(year, monthIndex, now) {
+  const month = capitalize(new Date(year, monthIndex, 1).toLocaleDateString(LOCALE, { month: 'long' }))
+  return year === new Date(now).getFullYear() ? month : `${month} ${year}`
+}
+
+// [{ key, label, entries }] with the newest month first and the newest entry
+// first inside each month.
+export function groupByMonth(entries, now = Date.now()) {
   const groups = new Map()
   for (const timestamp of entries.toSorted((a, b) => b - a)) {
-    const key = dayKey(timestamp)
-    if (!groups.has(key)) groups.set(key, [])
-    groups.get(key).push(timestamp)
+    const d = new Date(timestamp)
+    const key = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`
+    if (!groups.has(key)) groups.set(key, { key, label: monthLabel(d.getFullYear(), d.getMonth(), now), entries: [] })
+    groups.get(key).entries.push(timestamp)
   }
-  return [...groups].map(([key, list]) => ({ key, label: dayLabel(key, now), entries: list }))
+  return [...groups.values()]
 }
 
 // hh:mm. Built by hand because the Finnish locale writes 09.05.

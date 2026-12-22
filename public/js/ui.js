@@ -1,7 +1,7 @@
 // DOM building. User text only ever goes in through textContent or attributes,
 // never innerHTML. Buttons carry data-action and data-id; app.js handles them
 // with one delegated listener.
-import { countThisMonth, countThisWeek, formatTime, groupByDay } from './format.js'
+import { countThisMonth, countThisWeek, entryDayLabel, formatTime, groupByMonth } from './format.js'
 
 function el(tag, props = {}, children = []) {
   const node = document.createElement(tag)
@@ -95,42 +95,62 @@ export function bumpCount(container, id) {
   })
 }
 
-export function renderLog(titleEl, statsEl, listEl, counter, now = Date.now()) {
+const SVG = 'http://www.w3.org/2000/svg'
+
+function closeIcon() {
+  const svg = document.createElementNS(SVG, 'svg')
+  svg.setAttribute('viewBox', '0 0 24 24')
+  svg.setAttribute('aria-hidden', 'true')
+  for (const d of ['M6 6l12 12', 'M18 6L6 18']) {
+    const path = document.createElementNS(SVG, 'path')
+    path.setAttribute('d', d)
+    svg.append(path)
+  }
+  return svg
+}
+
+function entryRow(counter, timestamp, now) {
+  const day = entryDayLabel(timestamp, now)
+  const time = formatTime(timestamp)
+  return el('li', { class: 'entry' }, [
+    el('span', { class: 'entry-day', text: day }),
+    el('span', { class: 'entry-time', text: time }),
+    el(
+      'button',
+      {
+        class: 'tool small',
+        type: 'button',
+        'aria-label': `Poista merkintä ${day} klo ${time}`,
+        data: { action: 'delete-entry', id: counter.id, ts: String(timestamp) },
+      },
+      [closeIcon()],
+    ),
+  ])
+}
+
+// Stats card, then entries grouped by month. Rows show the day and the time,
+// so a counter used once a day reads as one line per day.
+export function renderLog(titleEl, bodyEl, counter, now = Date.now()) {
   titleEl.textContent = counter.name
-  statsEl.replaceChildren(
+  const stats = el('div', { class: 'stats' }, [
     stat(countThisWeek(counter.entries, now), 'tällä viikolla'),
     stat(countThisMonth(counter.entries, now), 'tässä kuussa'),
     stat(counter.entries.length, 'yhteensä'),
-  )
-  const groups = groupByDay(counter.entries, now)
+  ])
+  const groups = groupByMonth(counter.entries, now)
   if (groups.length === 0) {
-    listEl.replaceChildren(el('p', { class: 'log-empty', text: 'Ei merkintöjä vielä' }))
+    bodyEl.replaceChildren(stats, el('p', { class: 'log-empty', text: 'Ei merkintöjä vielä' }))
     return
   }
-  listEl.replaceChildren(
+  bodyEl.replaceChildren(
+    stats,
     ...groups.map((group) =>
-      el('section', { class: 'log-day' }, [
+      el('section', { class: 'month' }, [
         el('h3', {}, [
           el('span', { text: group.label }),
-          el('span', { class: 'log-day-count', text: String(group.entries.length) }),
+          el('span', { class: 'month-count', text: ` · ${group.entries.length}` }),
         ]),
-        el(
-          'ul',
-          {},
-          group.entries.map((timestamp) => {
-            const time = formatTime(timestamp)
-            return el('li', {}, [
-              el('span', { text: time }),
-              el('button', {
-                class: 'icon-button small',
-                type: 'button',
-                text: '×',
-                'aria-label': `Poista merkintä klo ${time}`,
-                data: { action: 'delete-entry', id: counter.id, ts: String(timestamp) },
-              }),
-            ])
-          }),
-        ),
+        el('ul', {}, group.entries.map((timestamp) => entryRow(counter, timestamp, now))),
       ]),
     ),
   )

@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { dayKey, countThisWeek, countThisMonth, groupByDay, formatTime } from '../public/js/format.js'
+import { dayKey, countThisWeek, countThisMonth, groupByMonth, entryDayLabel, formatTime } from '../public/js/format.js'
 
 // Local-time timestamps, so the tests pass in any time zone.
 const at = (y, m, d, h = 12, min = 0) => new Date(y, m - 1, d, h, min).getTime()
@@ -29,34 +29,32 @@ test('countThisMonth counts from the first day of the month', () => {
   assert.equal(countThisMonth(entries, NOW), 2)
 })
 
-test('groupByDay groups by day, newest day and newest entry first', () => {
-  const entries = [at(2026, 2, 1, 9), at(2026, 2, 9, 8), at(2026, 2, 10, 9), at(2026, 2, 10, 11), at(2026, 2, 9, 20)]
-  const groups = groupByDay(entries, NOW)
+test('groupByMonth groups by month, newest month and newest entry first', () => {
+  const entries = [at(2026, 1, 31, 9), at(2026, 2, 9, 8), at(2026, 2, 10, 9), at(2025, 12, 24)]
+  const groups = groupByMonth(entries, NOW)
   assert.deepEqual(
-    groups.map((g) => [g.key, g.entries]),
+    groups.map((g) => [g.key, g.label, g.entries]),
     [
-      ['2026-02-10', [at(2026, 2, 10, 11), at(2026, 2, 10, 9)]],
-      ['2026-02-09', [at(2026, 2, 9, 20), at(2026, 2, 9, 8)]],
-      ['2026-02-01', [at(2026, 2, 1, 9)]],
+      ['2026-02', 'Helmikuu', [at(2026, 2, 10, 9), at(2026, 2, 9, 8)]],
+      ['2026-01', 'Tammikuu', [at(2026, 1, 31, 9)]],
+      ['2025-12', 'Joulukuu 2025', [at(2025, 12, 24)]],
     ],
   )
-  assert.equal(groups[0].label, 'Tänään')
-  assert.equal(groups[1].label, 'Eilen')
-  assert.equal(groups[2].label, 'Sunnuntai 1. helmikuuta')
 })
 
-test('groupByDay shows the year for days in an earlier year', () => {
-  const groups = groupByDay([at(2025, 12, 24)], NOW)
-  assert.equal(groups[0].label, 'Keskiviikko 24. joulukuuta 2025')
+test('groupByMonth returns no groups for no entries', () => {
+  assert.deepEqual(groupByMonth([], NOW), [])
 })
 
-test('groupByDay labels yesterday correctly across a month boundary', () => {
-  const groups = groupByDay([at(2026, 2, 28)], at(2026, 3, 1))
-  assert.equal(groups[0].label, 'Eilen')
+test('entryDayLabel names today and yesterday', () => {
+  assert.equal(entryDayLabel(at(2026, 2, 10, 0, 1), NOW), 'Tänään')
+  assert.equal(entryDayLabel(at(2026, 2, 9, 23, 59), NOW), 'Eilen')
+  assert.equal(entryDayLabel(at(2026, 2, 28), at(2026, 3, 1)), 'Eilen')
 })
 
-test('groupByDay returns no groups for no entries', () => {
-  assert.deepEqual(groupByDay([], NOW), [])
+test('entryDayLabel shows a short weekday and date, with the year only for other years', () => {
+  assert.equal(entryDayLabel(at(2026, 2, 1), NOW), 'Su 1.2.')
+  assert.equal(entryDayLabel(at(2025, 12, 24), NOW), 'Ke 24.12.2025')
 })
 
 test('formatTime shows hh:mm', () => {

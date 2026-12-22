@@ -10,8 +10,7 @@ const empty = $('empty')
 const toast = $('toast')
 const logDialog = $('log-dialog')
 const logTitle = $('log-title')
-const logStats = $('log-stats')
-const logList = $('log-list')
+const logBody = $('log-body')
 const nameDialog = $('name-dialog')
 const nameForm = $('name-form')
 const nameInput = $('name-input')
@@ -64,7 +63,7 @@ function render() {
   ui.renderDots(dots, state.counters, currentId)
   empty.hidden = state.counters.length > 0
   const logCounter = findCounter(logId)
-  if (logCounter) ui.renderLog(logTitle, logStats, logList, logCounter, now)
+  if (logCounter) ui.renderLog(logTitle, logBody, logCounter, now)
   else if (logDialog.open) logDialog.close()
   scrollToCurrent('instant')
 }
@@ -152,7 +151,7 @@ function openLog(id) {
   logId = id
   render()
   logDialog.showModal()
-  logDialog.querySelector('.sheet-body').scrollTop = 0
+  logBody.scrollTop = 0
 }
 
 logDialog.addEventListener('close', () => {
