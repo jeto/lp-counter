@@ -5,6 +5,8 @@
 //   { version: 1, counters: [{ id, name, entries: [timestamp, ...] }] }
 // Entries are millisecond timestamps, kept in ascending order.
 
+import { dayKey } from './format.js'
+
 export const STORAGE_KEY = 'lp-counter'
 export const VERSION = 1
 
@@ -111,4 +113,22 @@ export function load(storage, now = Date.now) {
 
 export function save(storage, state) {
   storage.setItem(STORAGE_KEY, JSON.stringify(state))
+}
+
+// A backup file: every counter with its entries as ISO 8601 times, so the file
+// is readable on its own. Ids are left out; they mean nothing outside the app.
+export function toExport(state, now = Date.now()) {
+  return {
+    app: 'lp-counter',
+    version: VERSION,
+    exportedAt: new Date(now).toISOString(),
+    counters: state.counters.map((c) => ({
+      name: c.name,
+      entries: c.entries.map((e) => new Date(e).toISOString()),
+    })),
+  }
+}
+
+export function exportFileName(now = Date.now()) {
+  return `lp-laskuri-${dayKey(now)}.json`
 }

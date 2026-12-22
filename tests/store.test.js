@@ -13,6 +13,8 @@ import {
   restoreEntry,
   load,
   save,
+  toExport,
+  exportFileName,
 } from '../public/js/store.js'
 import { FakeStorage } from './fake-storage.js'
 
@@ -141,3 +143,21 @@ for (const [label, raw] of [
     assert.equal(storage.getItem('other'), 'keep')
   })
 }
+
+test('toExport lists every counter with readable timestamps', () => {
+  const state = withCounters(counter('a', 'Pulla', [Date.UTC(2026, 1, 10, 9, 5)]), counter('b', 'Hiihto'))
+  const exported = toExport(state, Date.UTC(2026, 11, 23, 12))
+  assert.deepEqual(exported, {
+    app: 'lp-counter',
+    version: 1,
+    exportedAt: '2026-12-23T12:00:00.000Z',
+    counters: [
+      { name: 'Pulla', entries: ['2026-02-10T09:05:00.000Z'] },
+      { name: 'Hiihto', entries: [] },
+    ],
+  })
+})
+
+test('exportFileName uses the local date', () => {
+  assert.equal(exportFileName(new Date(2026, 11, 3, 23, 59).getTime()), 'lp-laskuri-2026-12-03.json')
+})

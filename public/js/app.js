@@ -84,6 +84,27 @@ function offerUndo(text, action) {
   ui.showToast(toast, text, { undo: true })
 }
 
+// All counters as a JSON file. Phones get the share sheet (save to Files,
+// send to someone); other devices download the file.
+async function exportData() {
+  const now = Date.now()
+  const name = store.exportFileName(now)
+  const file = new File([JSON.stringify(store.toExport(state, now), null, 2)], name, { type: 'application/json' })
+  if (window.matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file] })
+      return
+    } catch (error) {
+      if (error.name === 'AbortError') return
+      // Sharing failed for another reason: fall back to a download.
+    }
+  }
+  const url = URL.createObjectURL(file)
+  const link = Object.assign(document.createElement('a'), { href: url, download: name })
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(url), 10000)
+}
+
 // Name dialog: shared by "add counter" and "rename".
 
 function openNameDialog(id = null) {
@@ -175,6 +196,7 @@ const actions = {
     offerUndo('Merkintä poistettu', () => update(store.restoreEntry(state, id, timestamp)))
   },
   rename: () => openNameDialog(logId),
+  export: () => exportData(),
   'delete-counter': () => {
     const index = indexOf(logId)
     const counter = state.counters[index]
