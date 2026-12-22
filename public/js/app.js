@@ -1,0 +1,218 @@
+// Entry module: holds the state, wires store and ui to the page.
+import * as store from './store.js'
+import { migrate } from './migrate.js'
+import * as ui from './ui.js'
+
+const $ = (id) => document.getElementById(id)
+const pages = $('pages')
+const dots = $('dots')
+const empty = $('empty')
+const toast = $('toast')
+const logDialog = $('log-dialog')
+const logTitle = $('log-title')
+const logList = $('log-list')
+const nameDialog = $('name-dialog')
+const nameForm = $('name-form')
+const nameInput = $('name-input')
+const nameError = $('name-error')
+
+let state = store.emptyState()
+let canSave = true
+let currentId = null
+let logId = null
+let renameId = null // null while the name dialog adds a new counter
+let undoAction = null
+
+function init() {
+  try {
+    state = store.load(localStorage) ?? migrate(localStorage)
+  } catch (error) {
+    // Migration did not verify. The old data is still in place, so do not
+    // write anything that would stop the next launch from trying again.
+    console.error(error)
+    canSave = false
+    ui.showToast(toast, 'Could not upgrade saved data. Nothing was changed.', { duration: 10000 })
+  }
+  currentId = state.counters[0]?.id ?? null
+  render()
+}
+
+function persist() {
+  if (!canSave) return
+  try {
+    store.save(localStorage, state)
+  } catch (error) {
+    console.error(error)
+    ui.showToast(toast, 'Could not save. Storage may be full.')
+  }
+}
+
+function update(nextState) {
+  state = nextState
+  persist()
+  render()
+}
+
+function render() {
+  const now = Date.now()
+  if (!state.counters.some((c) => c.id === currentId)) currentId = state.counters[0]?.id ?? null
+  ui.renderPages(pages, state.counters, now)
+  ui.renderDots(dots, state.counters, currentId)
+  empty.hidden = state.counters.length > 0
+  const logCounter = findCounter(logId)
+  if (logCounter) ui.renderLog(logTitle, logList, logCounter, now)
+  else if (logDialog.open) logDialog.close()
+  scrollToCurrent('instant')
+}
+
+const findCounter = (id) => state.counters.find((c) => c.id === id)
+const indexOf = (id) => state.counters.findIndex((c) => c.id === id)
+
+function scrollToCurrent(behavior) {
+  const index = indexOf(currentId)
+  if (index === -1) return
+  const left = index * pages.clientWidth
+  if (Math.abs(pages.scrollLeft - left) > 1) pages.scrollTo({ left, behavior })
+}
+
+function offerUndo(text, action) {
+  undoAction = action
+  ui.showToast(toast, text, { undo: true })
+}
+
+// Name dialog: shared by "add counter" and "rename".
+
+function openNameDialog(id = null) {
+  renameId = id
+  const counter = findCounter(id)
+  $('name-title').textContent = counter ? 'Rename counter' : 'New counter'
+  $('name-submit').textContent = counter ? 'Save' : 'Add'
+  nameInput.value = counter?.name ?? ''
+  nameError.textContent = ''
+  nameDialog.showModal()
+  nameInput.select()
+}
+
+const nameErrors = {
+  empty: 'Give the counter a name.',
+  duplicate: 'A counter with this name already exists.',
+}
+
+nameForm.addEventListener('submit', (event) => {
+  event.preventDefault()
+  const name = nameInput.value
+  const problem = store.validateName(state, name, renameId)
+  if (problem) {
+    nameError.textContent = nameErrors[problem]
+    nameInput.focus()
+    return
+  }
+  nameDialog.close()
+  if (renameId) {
+    update(store.renameCounter(state, renameId, name))
+  } else {
+    const next = store.createCounter(state, name)
+    currentId = next.counters.at(-1).id
+    update(next)
+  }
+})
+
+nameInput.addEventListener('input', () => {
+  nameError.textContent = ''
+})
+
+// Log sheet.
+
+function openLog(id) {
+  logId = id
+  render()
+  logDialog.showModal()
+  logDialog.querySelector('.sheet-body').scrollTop = 0
+}
+
+logDialog.addEventListener('close', () => {
+  logId = null
+  ui.placeToast(toast)
+})
+
+// A click on the backdrop lands on the dialog element itself, because the
+// content fills an inner wrapper.
+for (const dialog of [logDialog, nameDialog]) {
+  dialog.addEventListener('click', (event) => {
+    if (event.target === dialog) dialog.close()
+  })
+}
+
+// Actions, all through one delegated listener.
+
+const actions = {
+  'open-add': () => openNameDialog(),
+  'close-dialog': (target) => target.closest('dialog')?.close(),
+  'open-log': (target) => openLog(target.dataset.id),
+  goto: (target) => {
+    currentId = target.dataset.id
+    ui.markCurrentDot(dots, currentId)
+    scrollToCurrent('smooth')
+  },
+  increment: (target) => {
+    const id = target.dataset.id
+    navigator.vibrate?.(10)
+    update(store.addEntry(state, id, Date.now()))
+    ui.bumpCount(pages, id)
+  },
+  'delete-entry': (target) => {
+    const id = target.dataset.id
+    const timestamp = Number(target.dataset.ts)
+    update(store.removeEntry(state, id, timestamp))
+    offerUndo('Entry deleted', () => update(store.restoreEntry(state, id, timestamp)))
+  },
+  rename: () => openNameDialog(logId),
+  'delete-counter': () => {
+    const index = indexOf(logId)
+    const counter = state.counters[index]
+    if (!counter) return
+    logDialog.close()
+    const neighbour = state.counters[index + 1] ?? state.counters[index - 1]
+    currentId = neighbour?.id ?? null
+    update(store.removeCounter(state, counter.id))
+    offerUndo(`Deleted “${counter.name}”`, () => {
+      currentId = counter.id
+      update(store.restoreCounter(state, counter, index))
+    })
+  },
+  undo: () => {
+    const action = undoAction
+    undoAction = null
+    ui.hideToast(toast)
+    action?.()
+  },
+}
+
+document.addEventListener('click', (event) => {
+  const target = event.target.closest('[data-action]')
+  const action = target && actions[target.dataset.action]
+  if (action) action(target)
+})
+
+// Keep the current counter and its dot in step with swiping.
+let scrollFrame = 0
+pages.addEventListener('scroll', () => {
+  cancelAnimationFrame(scrollFrame)
+  scrollFrame = requestAnimationFrame(() => {
+    const index = Math.round(pages.scrollLeft / Math.max(pages.clientWidth, 1))
+    const id = state.counters[index]?.id
+    if (id && id !== currentId) {
+      currentId = id
+      ui.markCurrentDot(dots, currentId)
+    }
+  })
+})
+
+window.addEventListener('resize', () => scrollToCurrent('instant'))
+
+// "Today" changes at midnight; refresh when the app comes back to the front.
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') render()
+})
+
+init()

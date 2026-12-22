@@ -2,24 +2,55 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="theme-color" content="#9d5d49">
-    <title>Counter</title> 
+    <title>Counter</title>
     <link rel="manifest" href="manifest.json">
-    <link rel="apple-touch-icon" href="icons/logo192.png">
-    <link href='https://fonts.googleapis.com/css?family=Montserrat' rel='stylesheet' type='text/css'>
-    <link href="style.css" rel="stylesheet" type="text/css">
     <link rel="icon" type="image/png" href="icons/logo192.png">
+    <link rel="apple-touch-icon" href="icons/logo192.png">
+    <link rel="preload" href="fonts/montserrat-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="style.css">
+    <script src="index.js" defer></script>
+    <script type="module" src="js/app.js"></script>
   </head>
   <body>
-    <a id="add" onclick="addCount()">+</a>
-    <div id="flex-container">
+    <header class="topbar">
+      <button class="icon-button primary" type="button" data-action="open-add" aria-label="Add counter">+</button>
+    </header>
+
+    <main id="pages" class="pages"></main>
+    <p id="empty" class="empty" hidden><span>Tap <span aria-hidden="true">+</span><span class="visually-hidden">Add counter</span> to add your first counter</span></p>
+    <nav id="dots" class="dots" aria-label="Counters" hidden></nav>
+
+    <dialog id="name-dialog" class="dialog" aria-labelledby="name-title">
+      <form id="name-form" class="dialog-body" novalidate>
+        <h2 id="name-title">New counter</h2>
+        <input id="name-input" name="name" type="text" autocomplete="off" maxlength="60" aria-labelledby="name-title" aria-describedby="name-error">
+        <p id="name-error" class="error" aria-live="polite"></p>
+        <div class="dialog-actions">
+          <button type="button" data-action="close-dialog">Cancel</button>
+          <button id="name-submit" type="submit" class="primary">Add</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="log-dialog" class="sheet" aria-labelledby="log-title">
+      <div class="sheet-inner">
+        <header class="sheet-header">
+          <h2 id="log-title"></h2>
+          <button class="icon-button" type="button" data-action="close-dialog" aria-label="Close">×</button>
+        </header>
+        <div id="log-list" class="sheet-body"></div>
+        <footer class="sheet-actions">
+          <button type="button" data-action="rename">Rename</button>
+          <button type="button" class="danger" data-action="delete-counter">Delete counter</button>
+        </footer>
+      </div>
+    </dialog>
+
+    <div id="toast" class="toast" role="status" hidden>
+      <span class="toast-text"></span>
+      <button type="button" data-action="undo">Undo</button>
     </div>
-    <div id="counts" style="visibility: hidden;">
-      <ol id="list">
-      </ol>
-    </div>
-    <script src="script.js"></script>
-    <script src="index.js"></script>
   </body>
 </html>
