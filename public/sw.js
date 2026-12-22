@@ -3,7 +3,7 @@ const cacheName = "cache_v1"
 self.addEventListener("install", e => {
   e.waitUntil(
     caches.open(cacheName).then(cache => {
-      return cache.addAll(["./", "./images/logo192.png"])
+      return cache.addAll(["./", "./icons/logo192.png"])
     })
   )
 })
