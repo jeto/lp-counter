@@ -16,11 +16,11 @@ if ('serviceWorker' in navigator) {
   navigator.serviceWorker
     .register('sw.js')
     .then((registration) => {
-      registration.update()
+      registration.update().catch(() => {})
       // An installed app can stay open for days, so check again when it
       // comes back to the front.
       document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible') registration.update()
+        if (document.visibilityState === 'visible') registration.update().catch(() => {})
       })
     })
     .catch((error) => console.error('Service worker registration failed', error))

@@ -31,13 +31,28 @@ self.addEventListener('install', (event) => {
 })
 
 self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches
-      .keys()
-      .then((names) => Promise.all(names.filter(isOwnOldCache).map((name) => caches.delete(name))))
-      .then(() => self.clients.claim()),
-  )
+  const activated = activate()
+  event.waitUntil(activated)
+  // Pages of the first version may run an index.js from the HTTP cache that
+  // does not reload on a worker change, so reload them from here. This must
+  // not be part of waitUntil: the reload's fetch waits for activation to end.
+  activated.then((upgradingFromFirstVersion) => {
+    if (upgradingFromFirstVersion) reloadWindows()
+  })
 })
+
+// Returns true when the first version of the app was installed before.
+async function activate() {
+  const names = await caches.keys()
+  await Promise.all(names.filter(isOwnOldCache).map((name) => caches.delete(name)))
+  await self.clients.claim()
+  return names.includes('cache_v1')
+}
+
+async function reloadWindows() {
+  const windows = await self.clients.matchAll({ type: 'window' })
+  for (const client of windows) client.navigate(client.url).catch(() => {})
+}
 
 self.addEventListener('fetch', (event) => {
   const request = event.request
