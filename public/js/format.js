@@ -65,6 +65,8 @@ export function groupByDay(entries, now = Date.now()) {
   return [...groups].map(([key, list]) => ({ key, label: dayLabel(key, now), entries: list }))
 }
 
+// hh:mm. Built by hand because the Finnish locale writes 09.05.
 export function formatTime(timestamp) {
-  return new Date(timestamp).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' })
+  const d = new Date(timestamp)
+  return `${pad(d.getHours())}:${pad(d.getMinutes())}`
 }

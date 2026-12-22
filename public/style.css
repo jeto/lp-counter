@@ -200,18 +200,12 @@ input:focus-visible {
 }
 
 .page-count {
+  margin-bottom: var(--space-5);
   font-size: clamp(6rem, 30vw, 12rem);
   font-weight: 700;
   line-height: 1;
   font-variant-numeric: tabular-nums;
   color: var(--brand);
-}
-
-.page-stats {
-  display: flex;
-  gap: var(--space-5);
-  margin-bottom: var(--space-5);
-  color: var(--muted);
 }
 
 .stat {
@@ -387,6 +381,15 @@ dialog::backdrop {
 .sheet-header .icon-button {
   flex: none;
   background: none;
+}
+
+.sheet-stats {
+  display: flex;
+  justify-content: space-around;
+  margin: 0 var(--space-4);
+  padding: var(--space-2) 0 var(--space-3);
+  border-bottom: 1px solid var(--brand-tint);
+  color: var(--muted);
 }
 
 .sheet-body {

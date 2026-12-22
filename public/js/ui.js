@@ -15,8 +15,11 @@ function el(tag, props = {}, children = []) {
   return node
 }
 
-function stat(name, label) {
-  return el('div', { class: 'stat' }, [el('span', { class: 'stat-value', data: { stat: name } }), el('span', { class: 'stat-label', text: label })])
+function stat(value, label) {
+  return el('div', { class: 'stat' }, [
+    el('span', { class: 'stat-value', text: String(value) }),
+    el('span', { class: 'stat-label', text: label }),
+  ])
 }
 
 function createPage(id) {
@@ -24,7 +27,6 @@ function createPage(id) {
     el('button', { class: 'swipe swipe-prev', type: 'button', text: '‹', data: { action: 'goto' } }),
     el('button', { class: 'page-name', type: 'button', data: { action: 'open-log', id } }),
     el('div', { class: 'page-count' }),
-    el('div', { class: 'page-stats' }, [stat('week', 'tällä viikolla'), stat('month', 'tässä kuussa')]),
     el('button', { class: 'plus', type: 'button', text: '+', data: { action: 'increment', id } }),
     el('button', { class: 'swipe swipe-next', type: 'button', text: '›', data: { action: 'goto' } }),
   ])
@@ -43,8 +45,6 @@ function updatePage(page, counter, prev, next, now) {
   q('.page-name').textContent = counter.name
   q('.page-name').setAttribute('aria-label', `${counter.name}, avaa historia`)
   q('.page-count').textContent = String(counter.entries.length)
-  q('[data-stat=week]').textContent = String(countThisWeek(counter.entries, now))
-  q('[data-stat=month]').textContent = String(countThisMonth(counter.entries, now))
   q('.plus').setAttribute('aria-label', `Lisää yksi: ${counter.name}`)
   setSwipe(q('.swipe-prev'), prev, 'Edellinen')
   setSwipe(q('.swipe-next'), next, 'Seuraava')
@@ -95,8 +95,13 @@ export function bumpCount(container, id) {
   })
 }
 
-export function renderLog(titleEl, listEl, counter, now = Date.now()) {
+export function renderLog(titleEl, statsEl, listEl, counter, now = Date.now()) {
   titleEl.textContent = counter.name
+  statsEl.replaceChildren(
+    stat(countThisWeek(counter.entries, now), 'tällä viikolla'),
+    stat(countThisMonth(counter.entries, now), 'tässä kuussa'),
+    stat(counter.entries.length, 'yhteensä'),
+  )
   const groups = groupByDay(counter.entries, now)
   if (groups.length === 0) {
     listEl.replaceChildren(el('p', { class: 'log-empty', text: 'Ei merkintöjä vielä' }))

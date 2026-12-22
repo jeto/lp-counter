@@ -59,6 +59,8 @@ test('groupByDay returns no groups for no entries', () => {
   assert.deepEqual(groupByDay([], NOW), [])
 })
 
-test('formatTime shows hours and minutes in Finnish format', () => {
-  assert.equal(formatTime(at(2026, 2, 10, 9, 5)), '09.05')
+test('formatTime shows hh:mm', () => {
+  assert.equal(formatTime(at(2026, 2, 10, 9, 5)), '09:05')
+  assert.equal(formatTime(at(2026, 2, 10, 23, 59)), '23:59')
+  assert.equal(formatTime(at(2026, 2, 10, 0, 0)), '00:00')
 })
