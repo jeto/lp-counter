@@ -20,8 +20,7 @@ const SHELL = [
   'js/format.js',
   'js/ui.js',
   'js/palette.js',
-  'fonts/b612-regular.woff2',
-  'fonts/b612-bold.woff2',
+  'fonts/quicksand-latin.woff2',
   'icons/logo192.png',
   'icons/logo512.png',
 ]
