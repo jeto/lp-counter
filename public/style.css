@@ -48,6 +48,9 @@ html,
 body {
   height: 100%;
   margin: 0;
+  /* No rubber-band scrolling: the page never scrolls, only the pages strip
+     and the log list do. */
+  overscroll-behavior: none;
 }
 
 body {

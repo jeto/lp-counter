@@ -273,6 +273,19 @@ pages.addEventListener('scroll', () => {
 
 window.addEventListener('resize', () => scrollToCurrent('instant'))
 
+// iOS scrolls the page to centre a focused field above the keyboard, even
+// when the field is already in view, and the fixed dialog moves with it.
+// The page itself never scrolls, so while a dialog is open, undo that.
+if (window.visualViewport) {
+  const undoKeyboardScroll = () => {
+    if (document.querySelector('dialog[open]') && (window.scrollY || window.visualViewport.offsetTop)) {
+      window.scrollTo(0, 0)
+    }
+  }
+  window.visualViewport.addEventListener('resize', undoKeyboardScroll)
+  window.visualViewport.addEventListener('scroll', undoKeyboardScroll)
+}
+
 // Week and month counts change over time; refresh when the app comes back to the front.
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') render()
