@@ -312,8 +312,11 @@ dialog::backdrop {
   background: rgb(43 29 24 / 0.4);
 }
 
+/* Anchored near the top, not centred: iOS does not shrink the page for the
+   keyboard, so a centred dialog ends up with its buttons behind it. */
 .dialog {
   width: min(24rem, calc(100% - 2 * var(--space-3)));
+  margin: calc(var(--safe-top) + 12vh) auto auto;
   border-radius: var(--radius);
 }
 

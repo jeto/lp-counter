@@ -22,14 +22,16 @@
     <p id="empty" class="empty" hidden><span>Lisää ensimmäinen laskuri napauttamalla <span aria-hidden="true">+</span><span class="visually-hidden">Lisää laskuri</span></span></p>
     <nav id="dots" class="dots" aria-label="Laskurit" hidden></nav>
 
-    <dialog id="name-dialog" class="dialog" aria-labelledby="name-title">
-      <form id="name-form" class="dialog-body" novalidate>
-        <h2 id="name-title">Uusi laskuri</h2>
-        <input id="name-input" name="name" type="text" autocomplete="off" maxlength="60" aria-labelledby="name-title" aria-describedby="name-error">
-        <p id="name-error" class="error" aria-live="polite"></p>
+    <!-- Ids avoid the word "name": Safari reads it as a person's name and
+         offers contact autofill, ignoring autocomplete="off". -->
+    <dialog id="label-dialog" class="dialog" aria-labelledby="label-title">
+      <form id="label-form" class="dialog-body" novalidate>
+        <h2 id="label-title">Uusi laskuri</h2>
+        <input id="label-input" name="label" type="text" autocomplete="off" autocapitalize="sentences" enterkeyhint="done" maxlength="60" aria-labelledby="label-title" aria-describedby="label-error">
+        <p id="label-error" class="error" aria-live="polite"></p>
         <div class="dialog-actions">
           <button type="button" data-action="close-dialog">Peruuta</button>
-          <button id="name-submit" type="submit" class="primary">Lisää</button>
+          <button id="label-submit" type="submit" class="primary">Lisää</button>
         </div>
       </form>
     </dialog>

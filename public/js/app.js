@@ -15,10 +15,10 @@ const logBody = $('log-body')
 const colorPicker = $('color-picker')
 const colorToggle = $('color-toggle')
 const themeColor = document.querySelector('meta[name="theme-color"]')
-const nameDialog = $('name-dialog')
-const nameForm = $('name-form')
-const nameInput = $('name-input')
-const nameError = $('name-error')
+const nameDialog = $('label-dialog')
+const nameForm = $('label-form')
+const nameInput = $('label-input')
+const nameError = $('label-error')
 
 let state = store.emptyState()
 let canSave = true
@@ -131,8 +131,8 @@ async function exportData() {
 function openNameDialog(id = null) {
   renameId = id
   const counter = findCounter(id)
-  $('name-title').textContent = counter ? 'Nimeä laskuri uudelleen' : 'Uusi laskuri'
-  $('name-submit').textContent = counter ? 'Tallenna' : 'Lisää'
+  $('label-title').textContent = counter ? 'Nimeä laskuri uudelleen' : 'Uusi laskuri'
+  $('label-submit').textContent = counter ? 'Tallenna' : 'Lisää'
   nameInput.value = counter?.name ?? ''
   nameError.textContent = ''
   nameDialog.showModal()
