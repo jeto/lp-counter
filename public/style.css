@@ -1,9 +1,18 @@
+/* B612 comes in regular and bold only. */
 @font-face {
-  font-family: Montserrat;
+  font-family: B612;
   font-style: normal;
-  font-weight: 400 700;
+  font-weight: 400;
   font-display: swap;
-  src: url("fonts/montserrat-latin.woff2") format("woff2");
+  src: url("fonts/b612-regular.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: B612;
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("fonts/b612-bold.woff2") format("woff2");
 }
 
 :root {
@@ -20,9 +29,9 @@
   --space-4: 1.5rem;
   --space-5: 2.5rem;
   --radius: 1rem;
-  /* Numbers use the phone's own font: Montserrat's 1 has a flag and a foot
-     that make large counts like 10 read as l0. */
-  --font-numbers: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  /* B612 has no weight between regular and bold. A thin outline in the text
+     colour gives numbers a little more weight without going bold. */
+  --number-stroke: 0.012em;
   --shadow: 0 0.5rem 2rem rgb(43 29 24 / 0.15);
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
@@ -53,7 +62,7 @@ body {
 }
 
 body {
-  font-family: Montserrat, system-ui, sans-serif;
+  font-family: B612, system-ui, sans-serif;
   background: var(--bg);
   color: var(--text);
   overflow: hidden;
@@ -210,9 +219,9 @@ input:focus-visible {
 
 .page-count {
   margin-bottom: var(--space-5);
-  font-family: var(--font-numbers);
   font-size: clamp(6rem, 30vw, 12rem);
-  font-weight: 300;
+  font-weight: 400;
+  -webkit-text-stroke: var(--number-stroke) currentColor;
   line-height: 1;
   /* Proportional digits: tabular ones pad the narrow 1, so 10 looks off-centre. */
   font-variant-numeric: proportional-nums;
@@ -226,9 +235,9 @@ input:focus-visible {
 }
 
 .stat-value {
-  font-family: var(--font-numbers);
   font-size: 1.375rem;
-  font-weight: 500;
+  font-weight: 400;
+  -webkit-text-stroke: var(--number-stroke) currentColor;
   color: var(--text);
   font-variant-numeric: tabular-nums;
 }
